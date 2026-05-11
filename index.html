@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>智力兽棋</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+/*=== RESET ===*/
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{font-size:16px;}
+body{
+  background:#1a0a00;
+  font-family:'ZCOOL XiaoWei','Ma Shan Zheng',serif;
+  color:#1a0a00;
+  height:100dvh; /* dynamic viewport height for mobile */
+  overflow:hidden;
+}
+
+/*=== CSS VARS ===*/
+:root{
+  --ink:#1a0a00;
+  --paper:#f6edda;
+  --paper2:#ede0c4;
+  --paper3:#e5d5b0;
+  --red:#c0272d; --red2:#9b1e23; --red-bg:#fdf0f0;
+  --blue:#1a4a8a; --blue2:#0d3366; --blue-bg:#e8f0fb;
+  --gold:#b8860b; --gold2:#8a6308; --gold-bg:#fdf3d0;
+  --green:#2d6e3a;
+  --br:rgba(26,10,0,0.14);
+
+  /* Responsive card sizing */
+  --card-w: clamp(42px, 12vw, 56px);
+  --card-h: clamp(56px, 16vw, 74px);
+  --card-font: clamp(9px, 2.5vw, 12px);
+  --card-emoji: clamp(16px, 4.5vw, 22px);
+}
+
+/*=== APP SHELL ===*/
+#app{
+  width:100%;
+  height:100dvh;
+  max-width:480px;
+  margin:0 auto;
+  background:var(--paper);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  position:relative;
+}
+#app::before{
+  content:'';
+  position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(0,0,0,0.022) 0,transparent 1px,transparent 40px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,0.022) 0,transparent 1px,transparent 40px);
+}
+
+/*=== SCREENS ===*/
+.screen{display:none;flex-direction:column;height:100%;overflow:hidden;position:relative;z-index:1;}
+.screen.active{display:flex;}
+
+/*=== HEADER ===*/
+.hdr{
+  background:var(--ink);
+  padding:env(safe-area-inset-top,0) 14px 0;
+  padding-top:calc(env(safe-area-inset-top,0) + 10px);
+  padding-bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;position:relative;z-index:2;
+}
+.hdr::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--red),var(--gold),var(--red));}
+.hdr-title{font-family:'Ma Shan Zheng',serif;font-size:clamp(18px,5vw,22px);color:var(--gold-bg);letter-spacing:4px;}
+.hdr-sub{font-size:10px;color:rgba(249,240,208,0.45);letter-spacing:2px;margin-top:1px;}
+.hdr-back{
+  background:none;border:1px solid rgba(249,240,208,0.28);border-radius:6px;
+  padding:5px 12px;color:var(--gold-bg);font-family:'ZCOOL XiaoWei',serif;
+  font-size:13px;cursor:pointer;white-space:nowrap;
+}
+
+/*=== SCROLLABLE BODY ===*/
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;}
+
+/*=== MENU ===*/
+.menu-logo{
+  font-family:'Ma Shan Zheng',serif;
+  font-size:clamp(32px,10vw,44px);
+  color:var(--red);letter-spacing:8px;
+  text-shadow:2px 2px 0 var(--gold);
+  text-align:center;margin:clamp(12px,4vw,24px) 0 4px;
+}
+.menu-sub{text-align:center;font-size:12px;color:rgba(26,10,0,0.4);letter-spacing:2px;margin-bottom:clamp(10px,3vw,18px);}
+.menu-btn{
+  display:block;width:100%;max-width:320px;margin:0 auto 12px;
+  padding:clamp(11px,3vw,14px) 20px;
+  border:none;border-radius:10px;
+  font-family:'Ma Shan Zheng',serif;font-size:clamp(16px,4.5vw,20px);
+  letter-spacing:4px;cursor:pointer;transition:transform .1s,filter .1s;
+}
+.menu-btn:active{transform:scale(.97);}
+.btn-single{background:var(--red);color:var(--gold-bg);}
+.btn-room{background:var(--blue);color:var(--gold-bg);}
+.btn-rule{background:var(--paper2);color:var(--ink);border:1.5px solid var(--br);}
+.btn-sub{display:block;font-size:11px;opacity:.65;margin-top:2px;font-family:'ZCOOL XiaoWei',serif;letter-spacing:1px;}
+.rule-strip{
+  display:flex;flex-wrap:wrap;gap:5px;justify-content:center;
+  background:var(--paper2);border-radius:8px;border:1px solid var(--br);
+  padding:8px 12px;max-width:340px;margin:4px auto 0;
+}
+.rule-chip{font-size:11px;background:#fff;border:1px solid var(--br);border-radius:20px;padding:2px 7px;color:rgba(26,10,0,0.58);}
+
+/*=== SETUP ===*/
+.sec{font-family:'Ma Shan Zheng',serif;font-size:15px;color:var(--red);letter-spacing:2px;border-bottom:1.5px solid rgba(192,39,45,0.25);padding-bottom:5px;margin:14px 0 9px;}
+.sec:first-child{margin-top:0;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.pick-card{
+  border-radius:9px;border:1.5px solid var(--br);background:var(--paper2);
+  padding:10px 6px;text-align:center;cursor:pointer;transition:all .13s;
+}
+.pick-card:active{transform:scale(.96);}
+.pick-card.sel-r{border-color:var(--red);background:var(--red-bg);box-shadow:inset 0 0 0 1px var(--red);}
+.pick-card.sel-b{border-color:var(--blue);background:var(--blue-bg);box-shadow:inset 0 0 0 1px var(--blue);}
+.pick-icon{font-size:clamp(18px,5vw,24px);margin-bottom:4px;}
+.pick-name{font-size:13px;font-weight:600;color:var(--red);}
+.pick-name-b{font-size:13px;font-weight:600;color:var(--blue);}
+.pick-desc{font-size:10px;color:rgba(26,10,0,0.5);margin-top:2px;line-height:1.4;}
+.go-btn{
+  display:block;width:100%;margin-top:16px;padding:13px;border:none;border-radius:10px;
+  background:var(--red);color:var(--gold-bg);font-family:'Ma Shan Zheng',serif;
+  font-size:18px;letter-spacing:4px;cursor:pointer;
+}
+.go-btn:active{transform:scale(.98);}
+
+/*=== ROOM ===*/
+.tabs{display:flex;border-radius:8px;overflow:hidden;border:1.5px solid var(--br);}
+.tab{flex:1;padding:9px;text-align:center;font-size:14px;background:var(--paper2);cursor:pointer;border:none;font-family:'ZCOOL XiaoWei',serif;color:rgba(26,10,0,0.5);transition:all .13s;}
+.tab.on{background:var(--blue);color:#fff;}
+.panel{display:none;}.panel.on{display:block;}
+.fl{display:flex;flex-direction:column;gap:7px;margin-bottom:12px;}
+.fl label{font-size:13px;color:rgba(26,10,0,0.6);letter-spacing:1px;}
+.fi{width:100%;padding:10px 12px;border:1.5px solid var(--br);border-radius:8px;background:var(--paper2);font-family:'ZCOOL XiaoWei',serif;font-size:15px;color:var(--ink);outline:none;}
+.fi:focus{border-color:var(--blue);}
+.room-btn{width:100%;padding:12px;border:none;border-radius:9px;font-family:'Ma Shan Zheng',serif;font-size:17px;letter-spacing:3px;cursor:pointer;margin-top:4px;}
+.room-btn:active{transform:scale(.97);}
+.rb-create{background:var(--red);color:var(--gold-bg);}
+.rb-join{background:var(--blue);color:var(--gold-bg);}
+
+/*=== WAITING ===*/
+.room-code-box{background:var(--paper2);border-radius:10px;border:1.5px solid var(--br);padding:14px;text-align:center;}
+.big-code{font-family:'Ma Shan Zheng',serif;font-size:clamp(26px,8vw,34px);letter-spacing:8px;color:var(--red);}
+.copy-btn{margin-top:8px;padding:5px 14px;border:1px solid var(--br);border-radius:6px;background:var(--paper);font-family:'ZCOOL XiaoWei',serif;font-size:12px;cursor:pointer;}
+.player-row{display:flex;align-items:center;gap:10px;background:var(--paper2);border-radius:8px;border:1px solid var(--br);padding:8px 12px;}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,134,11,0.3);}
+.badge-me{background:#e8f5eb;color:#2d6e3a;border-color:rgba(45,110,58,0.3);}
+.start-room-btn{width:100%;padding:13px;border:none;border-radius:10px;background:var(--gold);color:var(--ink);font-family:'Ma Shan Zheng',serif;font-size:18px;letter-spacing:4px;cursor:pointer;}
+.start-room-btn:disabled{background:var(--paper3);color:rgba(26,10,0,0.3);cursor:not-allowed;}
+
+/*=== GAME LAYOUT ===*/
+/* Game screen uses its own fixed flex layout */
+#screenGame{overflow:hidden;}
+.game-wrap{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  padding:6px 8px calc(env(safe-area-inset-bottom,0) + 6px);
+  overflow:hidden;
+  min-height:0;
+}
+
+/*=== PLAYER ZONES ===*/
+.pzone{
+  border-radius:9px;border:1.5px solid var(--br);
+  padding:6px 8px;flex-shrink:0;
+}
+.pz-red{background:linear-gradient(135deg,#fdf0f0,#faf5f0);border-color:rgba(192,39,45,0.2);}
+.pz-blue{background:linear-gradient(135deg,#e8f0fb,#f0f4fb);border-color:rgba(26,74,138,0.2);}
+.pz-green{background:linear-gradient(135deg,#e8f5eb,#f0f7f1);border-color:rgba(45,110,58,0.2);}
+.pz-gold{background:linear-gradient(135deg,#fdf3d0,#faf7e8);border-color:rgba(184,134,11,0.2);}
+.pz-hdr{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.pz-flag{width:16px;height:12px;border-radius:1px;flex-shrink:0;}
+.flag-red{background:var(--red);}
+.flag-blue{background:var(--blue);}
+.flag-green{background:var(--green);}
+.flag-gold{background:var(--gold);}
+.pz-name{font-size:clamp(12px,3.5vw,14px);font-weight:600;flex:1;}
+.pz-red .pz-name{color:var(--red);}
+.pz-blue .pz-name{color:var(--blue);}
+.pz-green .pz-name{color:var(--green);}
+.pz-gold .pz-name{color:var(--gold);}
+.pz-info{display:flex;gap:7px;font-size:11px;color:rgba(26,10,0,0.5);}
+.ai-tag{font-size:9px;padding:1px 5px;border-radius:8px;background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,134,11,0.3);}
+.hand-row{display:flex;flex-wrap:wrap;gap:4px;}
+
+/*=== BEAST CARDS ===*/
+.bc{
+  width:var(--card-w);height:var(--card-h);
+  border-radius:6px;border:1.5px solid var(--br);background:var(--paper);
+  display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;transition:transform .1s,box-shadow .1s,border-color .1s;
+  position:relative;flex-shrink:0;overflow:hidden;user-select:none;
+  -webkit-user-select:none;touch-action:manipulation;
+}
+.bc-rank{position:absolute;top:2px;left:3px;font-size:9px;font-weight:700;color:rgba(26,10,0,0.3);z-index:2;}
+.bc-img{width:100%;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding-top:2px;}
+.bc-img img{width:calc(var(--card-w) - 8px);height:calc(var(--card-h) - 22px);object-fit:contain;}
+.bc-emoji{font-size:var(--card-emoji);line-height:1;}
+.bc-name{font-size:var(--card-font);letter-spacing:1px;padding:1px 0 3px;flex-shrink:0;z-index:2;}
+.bc:active:not(.dis):not(.dead){transform:scale(.94);}
+
+/* Selected states */
+.bc.sel-red{border-color:var(--red);box-shadow:0 0 0 2px var(--red);background:var(--red-bg);transform:translateY(-4px);}
+.bc.sel-blue{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue);background:var(--blue-bg);transform:translateY(-4px);}
+.bc.sel-green{border-color:var(--green);box-shadow:0 0 0 2px var(--green);transform:translateY(-4px);}
+.bc.sel-gold{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);transform:translateY(-4px);}
+.bc.dis{opacity:.4;cursor:not-allowed;}
+.bc.dead{opacity:.15;pointer-events:none;}
+
+/* ===== FACE-DOWN: hide everything, show pattern ===== */
+.bc.fdown{
+  background:repeating-linear-gradient(
+    45deg,
+    var(--paper2) 0px,var(--paper2) 5px,
+    var(--paper3) 5px,var(--paper3) 10px
+  );
+  cursor:not-allowed;
+}
+.bc.fdown .bc-rank{visibility:hidden;}
+.bc.fdown .bc-img{visibility:hidden;}
+.bc.fdown .bc-name{color:rgba(26,10,0,0.22);}
+/* Center lock icon on face-down */
+.bc.fdown::after{
+  content:'🔒';
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);
+  font-size:clamp(12px,3.5vw,16px);
+  opacity:.3;
+}
+
+/*=== ARENA ===*/
+.arena{
+  background:var(--ink);border-radius:9px;
+  padding:7px 8px;flex-shrink:0;
+}
+.arena-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.arena-lbl{font-family:'Ma Shan Zheng',serif;font-size:12px;color:var(--gold-bg);letter-spacing:3px;opacity:.55;}
+.arena-round{font-size:11px;color:var(--gold);background:rgba(184,134,11,0.14);border-radius:10px;padding:1px 8px;border:1px solid rgba(184,134,11,0.25);}
+.arena-slots{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;}
+.aslot{
+  width:calc(var(--card-w) + 6px);height:calc(var(--card-h) + 6px);
+  border-radius:7px;border:1.5px dashed rgba(249,240,208,0.18);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:10px;color:rgba(249,240,208,0.22);overflow:hidden;flex-shrink:0;
+}
+.aslot.fr{border-color:var(--red);background:rgba(192,39,45,0.1);}
+.aslot.fb{border-color:var(--blue);background:rgba(26,74,138,0.1);}
+.aslot.fg{border-color:var(--green);background:rgba(45,110,58,0.1);}
+.aslot.fgold{border-color:var(--gold);background:rgba(184,134,11,0.1);}
+.aslot .s-img{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;width:100%;}
+.aslot .s-img img{width:calc(var(--card-w) - 2px);height:calc(var(--card-h) - 16px);object-fit:contain;}
+.aslot .s-name{font-size:11px;color:var(--gold-bg);padding-bottom:3px;letter-spacing:1px;}
+.aslot .s-who{font-size:9px;color:rgba(249,240,208,0.35);padding-bottom:2px;}
+.arena-vs{font-family:'Ma Shan Zheng',serif;font-size:clamp(14px,4vw,18px);color:var(--gold);}
+.arena-msg{text-align:center;font-size:clamp(11px,3vw,13px);color:rgba(249,240,208,0.55);letter-spacing:1px;min-height:18px;margin-top:5px;padding:0 2px;}
+.arena-msg.win{color:#ffd700;font-weight:600;}
+.arena-msg.lose{color:#ff7070;}
+.arena-msg.draw{color:rgba(249,240,208,0.45);}
+
+/*=== TURN BAR ===*/
+.turn-bar{text-align:center;font-size:clamp(11px,3vw,13px);padding:5px 12px;border-radius:20px;letter-spacing:1px;flex-shrink:0;}
+.t-red{background:var(--red-bg);color:var(--red);border:1px solid rgba(192,39,45,0.22);}
+.t-blue{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(26,74,138,0.22);}
+.t-gold{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,134,11,0.28);}
+
+/*=== BATTLE BUTTON ===*/
+.battle-btn{
+  width:100%;padding:clamp(9px,2.5vw,12px);border:none;border-radius:9px;
+  background:var(--gold);color:var(--ink);
+  font-family:'Ma Shan Zheng',serif;font-size:clamp(14px,4vw,17px);letter-spacing:4px;
+  cursor:pointer;flex-shrink:0;transition:all .13s;
+}
+.battle-btn:disabled{background:var(--paper2);color:rgba(26,10,0,0.28);cursor:not-allowed;}
+.battle-btn:not(:disabled):active{transform:scale(.97);}
+
+/*=== HISTORY LOG ===*/
+.hlog{
+  background:var(--paper2);border-radius:7px;border:1px solid var(--br);
+  padding:5px 9px;font-size:11px;color:rgba(26,10,0,0.52);
+  line-height:1.85;overflow-y:auto;flex-shrink:0;
+  max-height:clamp(48px,10vw,60px);
+  -webkit-overflow-scrolling:touch;
+}
+
+/*=== WINNER ===*/
+.winner-body{flex:1;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;overflow-y:auto;}
+.trophy{font-size:clamp(44px,14vw,60px);animation:bounce .6s ease;}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.win-name{font-family:'Ma Shan Zheng',serif;font-size:clamp(20px,6vw,26px);letter-spacing:4px;}
+.win-stats{background:var(--paper2);border-radius:10px;border:1px solid var(--br);padding:12px 18px;text-align:center;font-size:13px;color:rgba(26,10,0,0.6);line-height:2;width:100%;}
+.win-log{background:var(--paper2);border-radius:8px;border:1px solid var(--br);padding:8px 12px;font-size:11px;color:rgba(26,10,0,0.52);line-height:1.85;max-height:120px;overflow-y:auto;width:100%;}
+.back-btn{width:100%;padding:12px;border:none;border-radius:9px;background:var(--ink);color:var(--gold-bg);font-family:'Ma Shan Zheng',serif;font-size:17px;letter-spacing:4px;cursor:pointer;margin-top:4px;}
+.back-btn:active{transform:scale(.97);}
+
+/*=== RULES ===*/
+.rtable{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px;}
+.rtable th{background:var(--ink);color:var(--gold-bg);padding:6px 10px;text-align:center;letter-spacing:1px;}
+.rtable td{padding:6px 10px;border-bottom:1px solid var(--br);text-align:center;}
+.rtable tr:nth-child(even) td{background:var(--paper2);}
+.rsec{background:var(--paper2);border-radius:8px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--br);}
+.rsec h3{font-family:'Ma Shan Zheng',serif;font-size:14px;color:var(--red);margin-bottom:6px;}
+.rsec p{font-size:12px;color:rgba(26,10,0,0.62);line-height:1.85;}
+
+/*=== TOAST ===*/
+.toast{
+  position:fixed;top:72px;left:50%;transform:translateX(-50%);
+  background:var(--ink);color:var(--gold-bg);padding:7px 16px;border-radius:20px;
+  font-size:13px;letter-spacing:1px;z-index:999;pointer-events:none;
+  opacity:0;transition:opacity .2s;white-space:nowrap;
+}
+.toast.on{opacity:1;}
+
+/*=== SCROLLBAR ===*/
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--br);border-radius:2px;}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="toast" id="toast"></div>
+
+<!-- ===== MENU ===== -->
+<div class="screen active" id="screenMenu">
+  <div class="hdr">
+    <div><div class="hdr-title">兽棋</div><div class="hdr-sub">◆ 知己知彼 · 百战百胜 ◆</div></div>
+  </div>
+  <div class="scroll-body">
+    <div class="menu-logo">智力兽棋</div>
+    <div class="menu-sub">— 经典纸牌对战 —</div>
+    <button class="menu-btn btn-single" onclick="S('screenSingle')">单机游戏<span class="btn-sub">本地双人对战 · 轮流出牌</span></button>
+    <button class="menu-btn btn-room" onclick="S('screenRoom')">房间对战<span class="btn-sub">创建/加入房间 · 多人同乐</span></button>
+    <button class="menu-btn btn-rule" onclick="S('screenRules')">游戏规则<span class="btn-sub">查看完整规则说明</span></button>
+    <div class="rule-strip">
+      <span class="rule-chip">象＞狮</span><span class="rule-chip">狮＞虎</span><span class="rule-chip">虎＞豹</span><span class="rule-chip">豹＞狼</span><span class="rule-chip">狼＞狗</span><span class="rule-chip">狗＞猫</span><span class="rule-chip">猫＞鼠</span><span class="rule-chip">🐭克🐘</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SINGLE SETUP ===== -->
+<div class="screen" id="screenSingle">
+  <div class="hdr"><div><div class="hdr-title">单机游戏</div></div><button class="hdr-back" onclick="S('screenMenu')">← 返回</button></div>
+  <div class="scroll-body">
+    <div class="sec"> 难度</div>
+    <div class="g3" id="diffGrid">
+      <div class="pick-card sel-r" data-d="easy" onclick="pick(this,'diffGrid','sel-r')">
+        <div class="pick-icon">🐣</div><div class="pick-name">简单</div><div class="pick-desc">随机出牌<br>适合新手</div>
+      </div>
+      <div class="pick-card" data-d="mid" onclick="pick(this,'diffGrid','sel-r')">
+        <div class="pick-icon">🐯</div><div class="pick-name">中等</div><div class="pick-desc">有策略<br>会避险反击</div>
+      </div>
+      <div class="pick-card" data-d="hard" onclick="pick(this,'diffGrid','sel-r')">
+        <div class="pick-icon">🔥</div><div class="pick-name">困难</div><div class="pick-desc">深度博弈<br>步步算计</div>
+      </div>
+    </div>
+    <div class="sec">出牌方式</div>
+    <div class="g2" id="turnGrid">
+      <div class="pick-card sel-b" data-t="turn" onclick="pick(this,'turnGrid','sel-b')">
+        <div class="pick-name-b">轮流出牌</div><div class="pick-desc">你先手，轮流打出与场上牌比较</div>
+      </div>
+      <div class="pick-card" data-t="sim" onclick="pick(this,'turnGrid','sel-b')">
+        <div class="pick-name-b">同时出牌</div><div class="pick-desc">双方暗自选牌，同时翻开</div>
+      </div>
+    </div>
+    <div class="sec">胜利条件</div>
+    <div class="g2" id="winGrid">
+      <div class="pick-card sel-b" data-w="eatall" onclick="pick(this,'winGrid','sel-b')">
+        <div class="pick-name-b">吃光获胜</div><div class="pick-desc">将对方所有牌全部吃光</div>
+      </div>
+      <div class="pick-card" data-w="eatmost" onclick="pick(this,'winGrid','sel-b')">
+        <div class="pick-name-b">吃牌最多</div><div class="pick-desc">打完手牌后，吃牌多者胜</div>
+      </div>
+    </div>
+    <button class="go-btn" onclick="startSingle()">开始战斗</button>
+  </div>
+</div>
+
+<!-- ===== ROOM ===== -->
+<div class="screen" id="screenRoom">
+  <div class="hdr"><div><div class="hdr-title">房间对战</div></div><button class="hdr-back" onclick="S('screenMenu')">← 返回</button></div>
+  <div class="scroll-body" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="tabs">
+      <button class="tab on" id="tabC" onclick="roomTab('create')">创建房间</button>
+      <button class="tab" id="tabJ" onclick="roomTab('join')">加入房间</button>
+    </div>
+    <div class="panel on" id="panelC">
+      <div class="sec" style="margin-top:0">房间设置</div>
+      <div class="fl"><label>你的昵称</label><input class="fi" id="cNick" placeholder="例：战神赵云" maxlength="10"></div>
+      <div class="fl"><label>房间密码（可选）</label><input class="fi" id="cPwd" placeholder="留空则无密码" maxlength="8" type="password"></div>
+      <div class="fl"><label>最大玩家数</label><select class="fi" id="cMax"><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option></select></div>
+      <button class="room-btn rb-create" onclick="createRoom()">创建房间</button>
+    </div>
+    <div class="panel" id="panelJ">
+      <div class="sec" style="margin-top:0">加入房间</div>
+      <div class="fl"><label>你的昵称</label><input class="fi" id="jNick" placeholder="例：威震天下" maxlength="10"></div>
+      <div class="fl"><label>房间号</label><input class="fi" id="jCode" placeholder="6位房间号" maxlength="6" style="letter-spacing:4px;font-size:18px;" inputmode="numeric"></div>
+      <div class="fl"><label>房间密码（若有）</label><input class="fi" id="jPwd" placeholder="无密码留空" maxlength="8" type="password"></div>
+      <button class="room-btn rb-join" onclick="joinRoom()">加入房间</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== WAITING ===== -->
+<div class="screen" id="screenWait">
+  <div class="hdr"><div><div class="hdr-title">等待玩家</div></div><button class="hdr-back" onclick="leaveRoom()">← 离开</button></div>
+  <div class="scroll-body" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="room-code-box">
+      <div style="font-size:11px;color:rgba(26,10,0,0.4);margin-bottom:4px">房间号（分享给好友）</div>
+      <div class="big-code" id="dispCode">------</div>
+      <div style="font-size:11px;color:rgba(26,10,0,0.4);margin-top:3px" id="dispPwd"></div>
+      <button class="copy-btn" onclick="copyCode()">复制房间号</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;" id="waitList"></div>
+    <div style="font-size:11px;color:rgba(26,10,0,0.4);text-align:center;" id="waitHint">等待更多玩家加入...</div>
+    <button class="start-room-btn" id="startRoomBtn" disabled onclick="startRoomGame()">开始游戏</button>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div class="screen" id="screenGame">
+  <div class="hdr" id="gameHdr">
+    <div><div class="hdr-title">对战中</div></div>
+    <div style="font-size:11px;color:var(--gold-bg);" id="gameTag"></div>
+  </div>
+  <div class="game-wrap" id="gameWrap"></div>
+</div>
+
+<!-- ===== WINNER ===== -->
+<div class="screen" id="screenWin">
+  <div class="hdr"><div><div class="hdr-title">游戏结束</div></div></div>
+  <div class="winner-body">
+    <div class="trophy" id="winTrophy">🏆</div>
+    <div class="win-name" id="winName"></div>
+    <div class="win-stats" id="winStats"></div>
+    <div class="win-log" id="winLog"></div>
+    <button class="back-btn" onclick="S('screenMenu')">返回主菜单</button>
+  </div>
+</div>
+
+<!-- ===== RULES ===== -->
+<div class="screen" id="screenRules">
+  <div class="hdr"><div><div class="hdr-title">游戏规则</div></div><button class="hdr-back" onclick="S('screenMenu')">← 返回</button></div>
+  <div class="scroll-body">
+    <div class="rsec">
+      <h3>战斗力等级</h3>
+      <table class="rtable">
+        <tr><th>等级</th><th>动物</th><th>说明</th></tr>
+        <tr><td>8</td><td>🐘 象</td><td>最强，唯独怕鼠</td></tr>
+        <tr><td>7</td><td>🦁 狮</td><td></td></tr>
+        <tr><td>6</td><td>🐯 虎</td><td></td></tr>
+        <tr><td>5</td><td>🐆 豹</td><td></td></tr>
+        <tr><td>4</td><td>🐺 狼</td><td></td></tr>
+        <tr><td>3</td><td>🐶 狗</td><td></td></tr>
+        <tr><td>2</td><td>🐱 猫</td><td></td></tr>
+        <tr><td>1</td><td>🐭 鼠</td><td>最弱，可克象</td></tr>
+      </table>
+    </div>
+    <div class="rsec"><h3>核心规则</h3><p>▶ 大吃小：高等级动物可吃任意低等级动物。<br>▶ 鼠吃象：老鼠（1）可吃大象（8），形成循环克制。<br>▶ 同归于尽：相同等级，各自收回手牌。<br>▶ 同时出牌：双方手牌全部背面，选好后同时翻开。<br>▶ 轮流出牌：红方先出，场上有牌时对方需跟牌。</p></div>
+    <div class="rsec"><h3>胜负判定</h3><p>▶ 吃光获胜：将对方所有动物牌全部吃掉即获胜。<br>▶ 吃牌最多：打完手牌后，吃到牌多的一方获胜。</p></div>
+    <div class="rsec"><h3>多人模式</h3><p>3人及以上时，每回合所有存活玩家同时出牌。形成"三角克"时判定平局，各回手牌。手牌耗尽即淘汰。</p></div>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+/* ==============================================
+   BEAST DATA
+   图片放同目录，命名: xiang.png / shi.png / hu.png
+   bao.png / lang.png / gou.png / mao.png / shu.png
+   红方专属(可选): xiang_red.png 等
+   蓝方专属(可选): xiang_blue.png 等
+============================================== */
+const BEASTS=[
+  {name:'象',key:'xiang',emoji:'🐘',rank:8},
+  {name:'狮',key:'shi',  emoji:'🦁',rank:7},
+  {name:'虎',key:'hu',   emoji:'🐯',rank:6},
+  {name:'豹',key:'bao',  emoji:'🐆',rank:5},
+  {name:'狼',key:'lang', emoji:'🐺',rank:4},
+  {name:'狗',key:'gou',  emoji:'🐶',rank:3},
+  {name:'猫',key:'mao',  emoji:'🐱',rank:2},
+  {name:'鼠',key:'shu',  emoji:'🐭',rank:1},
+];
+const SIDES=['red','blue','green','gold'];
+const SIDE_DEFAULTS=['红方','蓝方','绿方','黄方'];
+
+/* ---- img with fallback ---- */
+function imgHTML(b,side){
+  return `<img src="${b.key}.png"
+    onerror="this.style.display='none';this.nextElementSibling&&(this.nextElementSibling.style.display='block')"
+    alt="${b.name}" loading="lazy">
+  <span class="bc-emoji" style="display:none">${b.emoji}</span>`;
+}
+function imgHTMLArena(b,side){
+  return `<img src="${b.key}.png"
+    onerror="this.style.display='none';this.nextElementSibling&&(this.nextElementSibling.style.display='block')"
+    alt="${b.name}">
+  <span class="bc-emoji" style="display:none">${b.emoji}</span>`;
+}
+
+/* ---- nav ---- */
+function S(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function toast(msg,ms=2200){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'),ms);
+}
+
+/* ---- setup picks ---- */
+function pick(el,gridId,selCls){
+  document.querySelectorAll('#'+gridId+' .pick-card').forEach(e=>e.classList.remove('sel-r','sel-b'));
+  el.classList.add(selCls);
+}
+
+/* ---- shuffle ---- */
+function shuf(a){return [...a].sort(()=>Math.random()-.5);}
+
+/* ---- beats ---- */
+function beats(a,b){
+  if(a.rank===1&&b.rank===8)return true;
+  if(a.rank===8&&b.rank===1)return false;
+  return a.rank>b.rank;
+}
+
+/* ==============================================
+   GAME STATE
+============================================== */
+let G={};
+
+/* ==============================================
+   SINGLE PLAYER
+============================================== */
+function startSingle(){
+  const diff=document.querySelector('#diffGrid .pick-card.sel-r').dataset.d;
+  const tm=document.querySelector('#turnGrid .pick-card.sel-b').dataset.t;
+  const wm=document.querySelector('#winGrid .pick-card.sel-b').dataset.w;
+  G={
+    mode:'single',diff,turnMode:tm,winMode:wm,
+    players:[
+      {name:'红方',side:'red',isAI:false,hand:shuf([...BEASTS]),pile:[],selected:null,eliminated:false},
+      {name:'蓝方',side:'blue',isAI:false,hand:shuf([...BEASTS]),pile:[],selected:null,eliminated:false},
+    ],
+    myIdx:0,currentTurn:0,
+    fieldCards:{},history:[],round:0,phase:'select',busy:false,
+  };
+  document.getElementById('gameTag').textContent=({easy:'简单',mid:'中等',hard:'困难'})[diff]+'难度';
+  buildGameUI();
+  S('screenGame');
+  // turn模式需要掷骨子决定首先出牌者
+  if(tm==='turn'){
+    rollDice();
+  } else {
+    aiPick();
+  }
+}
+
+/* ==============================================
+   ROOM (localStorage simulation)
+============================================== */
+function roomTab(t){
+  document.getElementById('tabC').classList.toggle('on',t==='create');
+  document.getElementById('tabJ').classList.toggle('on',t==='join');
+  document.getElementById('panelC').classList.toggle('on',t==='create');
+  document.getElementById('panelJ').classList.toggle('on',t==='join');
+}
+function genCode(){return String(Math.floor(100000+Math.random()*900000));}
+
+function createRoom(){
+  const nick=document.getElementById('cNick').value.trim()||'玩家一';
+  const pwd=document.getElementById('cPwd').value;
+  const maxP=parseInt(document.getElementById('cMax').value);
+  const code=genCode();
+  const rd={code,pwd,maxP,players:[{nick,side:SIDES[0],isHost:true}],started:false,created:Date.now()};
+  localStorage.setItem('room_'+code,JSON.stringify(rd));
+  G={mode:'room',roomCode:code,myIdx:0,myNick:nick,rd,si:null};
+  openWaiting(rd);
+}
+function joinRoom(){
+  const nick=document.getElementById('jNick').value.trim()||'玩家';
+  const code=document.getElementById('jCode').value.trim();
+  const pwd=document.getElementById('jPwd').value;
+  if(!code||code.length!==6){toast('请输入6位房间号');return;}
+  const raw=localStorage.getItem('room_'+code);
+  if(!raw){toast('房间不存在');return;}
+  const rd=JSON.parse(raw);
+  if(rd.pwd&&rd.pwd!==pwd){toast('密码错误');return;}
+  if(rd.players.length>=rd.maxP){toast('房间已满');return;}
+  if(rd.started){toast('游戏已开始');return;}
+  const myIdx=rd.players.length;
+  rd.players.push({nick,side:SIDES[myIdx%4],isHost:false});
+  localStorage.setItem('room_'+code,JSON.stringify(rd));
+  G={mode:'room',roomCode:code,myIdx,myNick:nick,rd,si:null};
+  openWaiting(rd);
+}
+function openWaiting(rd){
+  document.getElementById('dispCode').textContent=rd.code;
+  document.getElementById('dispPwd').textContent=rd.pwd?'密码：'+rd.pwd:'（无密码）';
+  renderWaiting(rd);S('screenWait');
+  if(G.si)clearInterval(G.si);
+  G.si=setInterval(syncRoom,1500);
+}
+function syncRoom(){
+  const raw=localStorage.getItem('room_'+G.roomCode);
+  if(!raw)return;
+  const rd=JSON.parse(raw);G.rd=rd;
+  renderWaiting(rd);
+  if(rd.started&&!G.roomStarted){G.roomStarted=true;clearInterval(G.si);startFromRoom(rd);}
+}
+function renderWaiting(rd){
+  const l=document.getElementById('waitList');
+  l.innerHTML=rd.players.map((p,i)=>`<div class="player-row">
+    <div class="dot" style="background:var(--${p.side})"></div>
+    <span style="font-size:14px;flex:1">${p.nick}</span>
+    ${p.isHost?'<span class="badge">房主</span>':''}
+    ${i===G.myIdx?'<span class="badge badge-me">你</span>':''}
+  </div>`).join('');
+  document.getElementById('waitHint').textContent=rd.players.length>=2?`共${rd.players.length}人，房主可开始`:'等待更多玩家（至少2人）';
+  const btn=document.getElementById('startRoomBtn');
+  btn.disabled=!(G.myIdx===0&&rd.players.length>=2);
+  btn.textContent=G.myIdx===0?'开始游戏':'等待房主开始...';
+}
+function copyCode(){
+  const c=document.getElementById('dispCode').textContent;
+  navigator.clipboard?.writeText(c).then(()=>toast('已复制：'+c));
+}
+function leaveRoom(){if(G.si)clearInterval(G.si);S('screenRoom');}
+function startRoomGame(){
+  const rd=JSON.parse(localStorage.getItem('room_'+G.roomCode));
+  if(rd.players.length<2){toast('至少需要2名玩家');return;}
+  rd.started=true;
+  rd.gameDecks=rd.players.map(()=>shuf([...BEASTS]).map(b=>({...b})));
+  localStorage.setItem('room_'+G.roomCode,JSON.stringify(rd));
+  G.roomStarted=true;clearInterval(G.si);
+  startFromRoom(rd);
+}
+function startFromRoom(rd){
+  G={...G,
+    turnMode:'sim',winMode:'eatall',
+    players:rd.players.map((p,i)=>({
+      name:p.nick,side:SIDES[i%4],isAI:false,
+      hand:rd.gameDecks?[...rd.gameDecks[i]]:shuf([...BEASTS]),
+      pile:[],selected:null,eliminated:false,
+    })),
+    currentTurn:0,fieldCards:{},history:[],round:0,phase:'select',busy:false,
+  };
+  document.getElementById('gameTag').textContent='房间 '+G.roomCode;
+  buildGameUI();S('screenGame');
+  aiPick();
+}
+
+/* ==============================================
+   BUILD GAME UI
+============================================== */
+function buildGameUI(){
+  const wrap=document.getElementById('gameWrap');
+  wrap.innerHTML='';
+  const n=G.players.length;
+
+  // Opponent zones (all except myIdx) — face-down in sim mode
+  for(let i=0;i<n;i++){
+    if(i===G.myIdx)continue;
+    wrap.appendChild(makeZone(i));
+  }
+  // Arena
+  wrap.appendChild(makeArena());
+  // Turn bar
+  const tb=document.createElement('div');
+  tb.id='turnBar';tb.className='turn-bar t-red';tb.textContent='准备中...';
+  wrap.appendChild(tb);
+  // My zone
+  wrap.appendChild(makeZone(G.myIdx));
+  // Battle btn
+  const btn=document.createElement('button');
+  btn.className='battle-btn';btn.id='battleBtn';btn.disabled=true;btn.textContent='出 牌';
+  btn.onclick=doPlay;wrap.appendChild(btn);
+  // Log
+  const log=document.createElement('div');
+  log.className='hlog';log.id='hlog';wrap.appendChild(log);
+
+  refreshAll();
+  // Don't call aiPick or rollDice here, let startSingle/startFromRoom handle it
+}
+
+function makeZone(idx){
+  const p=G.players[idx];
+  const d=document.createElement('div');
+  d.className=`pzone pz-${p.side}`;d.id=`pz${idx}`;
+  d.innerHTML=`<div class="pz-hdr">
+    <div class="pz-flag flag-${p.side}"></div>
+    <div class="pz-name">${p.name}</div>
+    <div class="pz-info"><span id="hc${idx}">🃏${p.hand.length}</span><span id="pc${idx}">🥇${p.pile.length}</span></div>
+  </div>
+  <div class="hand-row" id="hr${idx}"></div>`;
+  return d;
+}
+function makeArena(){
+  const d=document.createElement('div');
+  d.className='arena';d.innerHTML=`
+    <div class="arena-top"><span class="arena-lbl">— 对 战 场 —</span><span class="arena-round" id="aRound">第0回合</span></div>
+    <div class="arena-slots" id="aSlots"><div style="font-size:11px;color:rgba(249,240,208,0.25)">等待出牌...</div></div>
+    <div class="arena-msg" id="aMsg">请出牌</div>`;
+  return d;
+}
+
+/* ==============================================
+   RENDER HANDS
+   KEY RULE: sim mode → opponent cards = face-down
+             turn mode → only current turn playable
+============================================== */
+function renderHands(){
+  const n=G.players.length;
+  for(let i=0;i<n;i++){
+    const p=G.players[i];
+    const hr=document.getElementById('hr'+i);
+    if(!hr)continue;
+    document.getElementById('hc'+i).textContent='🃏'+p.hand.length;
+    document.getElementById('pc'+i).textContent='🥇'+p.pile.length;
+    if(p.eliminated){hr.innerHTML='<span style="font-size:11px;color:rgba(26,10,0,0.3)">已淘汰</span>';continue;}
+
+    const isMe = i===G.myIdx;
+    // In sim mode: all NON-me players show face-down (except in reveal phase)
+    // In turn mode: non-current players show disabled (but visible)
+    const simOpp = G.turnMode==='sim' && !isMe;
+    const turnDis = G.turnMode==='turn' && (i !== G.currentTurn || G.busy);
+
+    hr.innerHTML=p.hand.map((b,ci)=>{
+      const isSel=p.selected===ci;
+      let cls='bc';
+      if(simOpp){
+        // Face-down: opponents can't be seen in sim mode (until reveal phase)
+        if(G.phase==='reveal'){
+          // In reveal phase, show selected card
+          if(isSel)cls+=` sel-${p.side}`;
+        } else {
+          // Before reveal, always show face-down
+          cls+=' fdown';
+        }
+      } else {
+        if(isSel)cls+=` sel-${p.side}`;
+        if(turnDis||G.busy)cls+=' dis';
+      }
+      return `<div class="${cls}" onclick="tap(${i},${ci})">
+        <span class="bc-rank">${b.rank}</span>
+        <div class="bc-img">${(simOpp&&G.phase!=='reveal')?'':imgHTML(b,p.side)}</div>
+        <span class="bc-name">${(simOpp&&G.phase!=='reveal')?'？':b.name}</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderArenaSlots(){
+  const sl=document.getElementById('aSlots');if(!sl)return;
+  const entries=Object.entries(G.fieldCards).map(([i,b])=>({i:parseInt(i),b,p:G.players[parseInt(i)]}));
+  if(!entries.length){sl.innerHTML='<div style="font-size:11px;color:rgba(249,240,208,0.25)">等待出牌...</div>';return;}
+  const colorMap={red:'fr',blue:'fb',green:'fg',gold:'fgold'};
+  let h='';
+  entries.forEach((e,idx)=>{
+    h+=`<div class="aslot ${colorMap[e.p.side]||''}">
+      <div class="s-img">${imgHTMLArena(e.b,e.p.side)}</div>
+      <div class="s-name">${e.b.name}</div><div class="s-who">${e.p.name}</div>
+    </div>`;
+    if(idx<entries.length-1)h+=`<div class="arena-vs">VS</div>`;
+  });
+  sl.innerHTML=h;
+}
+
+function updateTurnBar(){
+  const bar=document.getElementById('turnBar');if(!bar)return;
+  if(G.turnMode==='sim'){
+    const myDone=G.players[G.myIdx].selected!==null;
+    const oppDone=G.players.filter((_,i)=>i!==G.myIdx&&!G.players[i].eliminated).every(p=>p.selected!==null);
+    if(!myDone){bar.textContent='暗自选择你的出战兽牌';bar.className='turn-bar t-red';}
+    else if(!oppDone){bar.textContent='已选好，等待对手出牌...';bar.className='turn-bar t-blue';}
+    else{bar.textContent='双方已就绪，揭牌对战！';bar.className='turn-bar t-gold';}
+  } else {
+    const w=G.players[G.currentTurn];
+    if(w){bar.textContent=w.isAI?'思考中...':w.name+' 请出牌';bar.className=`turn-bar t-${w.side}`;}
+  }
+}
+
+function updateBtn(){
+  const btn=document.getElementById('battleBtn');if(!btn)return;
+  if(G.busy){btn.disabled=true;btn.textContent='...';return;}
+  if(G.turnMode==='sim'){
+    const alive=G.players.filter(p=>!p.eliminated);
+    const all=alive.every(p=>p.selected!==null);
+    btn.disabled=!all;btn.textContent=all?'⚔️ 揭牌对战':'等待选牌...';
+  } else {
+    const hasBothField=G.players.filter(p=>!p.eliminated).every((_,_i,a)=>{
+      const idx=G.players.indexOf(a[_i]);return G.fieldCards[idx]!==undefined;
+    });
+    if(hasBothField&&Object.keys(G.fieldCards).length>=2){btn.disabled=false;btn.textContent='⚔️ 对 战';return;}
+    const p=G.players[G.currentTurn];
+    btn.disabled=p.selected===null;
+    btn.textContent=p.selected!==null?'出 牌 ▶':'出 牌';
+  }
+}
+
+function refreshAll(){renderHands();renderArenaSlots();updateTurnBar();updateBtn();}
+
+/* ==============================================
+   DICE ROLL (for turn mode)
+============================================== */
+function rollDice(){
+  G.busy=true;
+  const bar=document.getElementById('turnBar');
+  const players=G.players;
+  
+  // Show rolling animation for all players
+  let count=0;
+  const rollInterval=setInterval(()=>{
+    const dice1=Math.floor(Math.random()*6)+1;
+    const dice2=Math.floor(Math.random()*6)+1;
+    bar.textContent=`🎲 ${players[0].name}: ${dice1}  vs  ${players[1].name}: ${dice2} 🎲`;
+    bar.style.fontSize='14px';
+    count++;
+    if(count>25){ // roll 25 times
+      clearInterval(rollInterval);
+      // Final result
+      const d1=Math.floor(Math.random()*6)+1;
+      const d2=Math.floor(Math.random()*6)+1;
+      const winner=d1>d2?0:d2>d1?1:Math.random()>0.5?0:1;
+      G.currentTurn=winner;
+      setTimeout(()=>{
+        bar.textContent=`🎲 ${players[0].name}: ${d1}  vs  ${players[1].name}: ${d2}  →  ${players[winner].name} 先手！`;
+        bar.className='turn-bar t-gold';
+        bar.style.fontSize='13px';
+        setTimeout(()=>{
+          G.busy=false;
+          refreshAll();
+          if(players[G.currentTurn].isAI){
+            setTimeout(()=>{
+              const ci=aiChoose(G.currentTurn);
+              G.players[G.currentTurn].selected=ci;refreshAll();
+            },300);
+          }
+        },1500);
+      },800);
+    }
+  },150);
+}
+
+/* ==============================================
+   TAP / SELECT CARD
+============================================== */
+function tap(idx,ci){
+  if(G.busy||G.phase==='reveal')return;
+  if(G.turnMode==='turn'&&idx!==G.currentTurn)return;
+  const p=G.players[idx];
+  if(p.eliminated)return;
+  p.selected=p.selected===ci?null:ci;
+  refreshAll();
+}
+
+/* ==============================================
+   AI
+============================================== */
+function aiPick(){
+  G.players.forEach((p,i)=>{
+    if(!p.isAI||p.eliminated)return;
+    setTimeout(()=>{
+      p.selected=aiChoose(i);
+      refreshAll();checkSimReady();
+    },300+Math.random()*500);
+  });
+}
+function aiChoose(ai){
+  const p=G.players[ai];if(!p.hand.length)return null;
+  const diff=G.diff||'mid';
+  if(diff==='easy')return Math.floor(Math.random()*p.hand.length);
+  const opps=G.players.filter((_,i)=>i!==ai&&!G.players[i].eliminated);
+  if(opps.length===0)return 0; // 没有对手了，镀选第一个
+  if(diff==='mid'){
+    for(let ci=0;ci<p.hand.length;ci++){
+      if(opps.some(o=>o.hand.some(ob=>beats(p.hand[ci],ob))))return ci;
+    }
+    return Math.floor(Math.random()*p.hand.length);
+  }
+  // hard
+  let best=-999,bi=0;
+  p.hand.forEach((b,ci)=>{
+    let sc=0;
+    opps.forEach(o=>o.hand.forEach(ob=>{if(beats(b,ob))sc+=2;if(beats(ob,b))sc-=1;}));
+    sc-=b.rank*.1;if(sc>best){best=sc;bi=ci;}
+  });
+  return bi;
+}
+function checkSimReady(){
+  if(G.turnMode!=='sim')return;
+  const alive=G.players.filter(p=>!p.eliminated);
+  if(alive.every(p=>p.selected!==null))updateBtn();
+}
+
+/* ==============================================
+   DO PLAY (battle button)
+============================================== */
+function doPlay(){
+  if(G.busy)return;
+  if(G.turnMode==='sim'){
+    const alive=G.players.filter(p=>!p.eliminated);
+    if(!alive.every(p=>p.selected!==null))return;
+    G.busy=true;G.phase='reveal';
+    // Reveal: commit field cards
+    G.players.forEach((p,i)=>{if(!p.eliminated&&p.selected!==null)G.fieldCards[i]=p.hand[p.selected];});
+    
+    // Add animation pause before revealing
+    setTimeout(()=>{
+      renderArenaSlots();
+      refreshAll(); // re-render with revealed cards
+      setTimeout(resolve,1200); // additional pause to see revealed cards
+    },1500); // delay before showing arena
+  } else {
+    // Turn mode
+    const p=G.players[G.currentTurn];
+    if(p.selected===null)return;
+    G.busy=true;
+    G.fieldCards[G.currentTurn]=p.hand[p.selected];
+    p.hand.splice(p.selected,1);p.selected=null;
+    renderArenaSlots();refreshAll();
+    
+    const alive=G.players.filter(p=>!p.eliminated);
+    const allOut=alive.every(p=>{
+      const idx=G.players.indexOf(p);
+      return G.fieldCards[idx]!==undefined;
+    });
+    
+    if(allOut){
+      setTimeout(resolve,400);
+    } else {
+      // 推进到下一个活跃的玩家
+      let nextTurn=(G.currentTurn+1)%G.players.length;
+      let attempts=0;
+      while(G.players[nextTurn].eliminated&&attempts<G.players.length){
+        nextTurn=(nextTurn+1)%G.players.length;
+        attempts++;
+      }
+      if(attempts<G.players.length){
+        G.currentTurn=nextTurn;
+      }
+      G.busy=false;refreshAll();
+    }
+  }
+}
+
+/* ==============================================
+   RESOLVE BATTLE
+============================================== */
+function resolve(){
+  G.round++;
+  document.getElementById('aRound').textContent=`第${G.round}回合`;
+  const entries=Object.entries(G.fieldCards).map(([i,b])=>({i:parseInt(i),b,p:G.players[parseInt(i)]}));
+  // Remove from hands (sim mode)
+  if(G.turnMode==='sim'){
+    entries.forEach(e=>{
+      const si=e.p.selected;
+      if(si!==null){e.p.hand.splice(si,1);e.p.selected=null;}
+    });
+  }
+  let log=`第${G.round}回合：`+entries.map(e=>`${e.p.name}出${e.b.name}`).join('·')+' — ';
+  const msg=document.getElementById('aMsg');
+
+  if(entries.length===2){
+    const[a,b]=entries;
+    if(a.b.rank===b.b.rank){
+      a.p.hand.push(a.b);b.p.hand.push(b.b);log+='同归于尽';
+      if(msg){msg.textContent='同归于尽！各回手牌';msg.className='arena-msg draw';}
+    } else if(beats(a.b,b.b)){
+      a.p.pile.push(b.b);log+=`${a.p.name}胜`;
+      if(msg){msg.textContent=`${a.p.name}的${a.b.name}吃掉${b.p.name}的${b.b.name}！`;msg.className='arena-msg win';}
+    } else {
+      b.p.pile.push(a.b);log+=`${b.p.name}胜`;
+      if(msg){msg.textContent=`${b.p.name}的${b.b.name}吃掉${a.p.name}的${a.b.name}！`;msg.className='arena-msg win';}
+    }
+  } else {
+    // 多人对战逻辑
+    const beaten=new Set();
+    entries.forEach(e=>{
+      let beatenFlag=false;
+      entries.forEach(f=>{
+        if(e.i!==f.i&&beats(f.b,e.b)){
+          beaten.add(e.i);
+          beatenFlag=true;
+        }
+      });
+    });
+    const winners=entries.filter(e=>!beaten.has(e.i));
+    const losers=entries.filter(e=>beaten.has(e.i));
+    
+    if(beaten.size===0){
+      // 所有牌相同或无法判出胜负
+      entries.forEach(e=>e.p.hand.push(e.b));log+='全部平局';
+      if(msg){msg.textContent='所有牌都相同，平局！各回手牌';msg.className='arena-msg draw';}
+    } else if(winners.length===0){
+      // 不可能出现，但保险起见
+      entries.forEach(e=>e.p.hand.push(e.b));log+='无解平局';
+      if(msg){msg.textContent='无法判出胜负，平局！';msg.className='arena-msg draw';}
+    } else {
+      // 胜者吃掉败者
+      losers.forEach(loser=>{
+        winners.forEach(winner=>{
+          if(beats(winner.b,loser.b)){
+            winner.p.pile.push(loser.b);
+          }
+        });
+      });
+      // 胜者自己的牌回手
+      winners.forEach(w=>w.p.hand.push(w.b));
+      const ws=winners.map(e=>e.p.name);
+      log+=ws.join('、')+'胜';
+      if(msg){msg.textContent=ws.join('、')+' 获胜！';msg.className='arena-msg win';}
+    }
+  }
+
+  G.fieldCards={};G.history.push(log);
+  const hl=document.getElementById('hlog');
+  if(hl){hl.innerHTML+=log+'<br>';hl.scrollTop=hl.scrollHeight;}
+
+  // Eliminations
+  G.players.forEach(p=>{if(!p.eliminated&&p.hand.length===0)p.eliminated=true;});
+
+  setTimeout(()=>{
+    if(msg){msg.textContent='等待出牌...';msg.className='arena-msg';}
+    G.phase='select';G.busy=false;
+    renderArenaSlots();refreshAll();
+    if(checkEnd())return;
+    
+    // 轮次切换逻辑
+    if(G.turnMode==='turn'){
+      let nextTurn=(G.currentTurn+1)%G.players.length;
+      let attempts=0;
+      while(G.players[nextTurn].eliminated&&attempts<G.players.length){
+        nextTurn=(nextTurn+1)%G.players.length;
+        attempts++;
+      }
+      if(attempts<G.players.length){
+        G.currentTurn=nextTurn;
+      }
+    }
+    refreshAll();
+    if(G.turnMode==='sim')aiPick();
+    else if(G.players[G.currentTurn].isAI){
+      setTimeout(()=>{
+        const ci=aiChoose(G.currentTurn);
+        G.players[G.currentTurn].selected=ci;refreshAll();
+      },300);
+    }
+  },1400);
+}
+
+function checkEnd(){
+  const alive=G.players.filter(p=>!p.eliminated);
+  if(G.winMode==='eatall'){
+    if(alive.length===1){showWin(alive[0]);return true;}
+    if(alive.length===0){showWin(G.players.reduce((a,b)=>a.pile.length>b.pile.length?a:b));return true;}
+  }
+  if(G.winMode==='eatmost'){
+    if(alive.every(p=>p.hand.length===0)){
+      showWin(G.players.reduce((a,b)=>a.pile.length>b.pile.length?a:b));return true;
+    }
+  }
+  return false;
+}
+
+function showWin(w){
+  document.getElementById('winTrophy').textContent=w?'🏆':'🤝';
+  const wn=document.getElementById('winName');
+  wn.textContent=w?(w.name+' 获胜！'):'势均力敌，平局';
+  wn.style.color=w?`var(--${w.side})`:'var(--gold)';
+  document.getElementById('winStats').innerHTML=
+    `共战 ${G.round} 回合<br>`+G.players.map(p=>`${p.name}：吃牌${p.pile.length}张`).join('<br>');
+  document.getElementById('winLog').innerHTML=G.history.slice(-15).join('<br>');
+  S('screenWin');
+}
+</script>
+</body>
+</html>
